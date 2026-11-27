@@ -1,0 +1,25 @@
+server:
+  port: 8081
+spring:
+  application:
+    name: pedidos-service
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:pedidos}
+    username: ${DB_USER:sa}
+    password: ${DB_PASS:}
+  jpa:
+    hibernate.ddl-auto: update
+    open-in-view: false
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:29092,localhost:29093,localhost:29094}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all                      # espera confirmación de todas las réplicas in-sync
+      retries: 10
+      properties:
+        enable.idempotence: true     # sin duplicados ante reintentos
+        max.in.flight.requests.per.connection: 5
+        delivery.timeout.ms: 30000
+        spring.json.add.type.headers: false
+management.endpoints.web.exposure.include: health,info

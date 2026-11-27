@@ -1,0 +1,8 @@
+server:
+  port: 8084
+spring:
+  application:
+    name: kafka-admin-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:29092,localhost:29093,localhost:29094}
+management.endpoints.web.exposure.include: health,info

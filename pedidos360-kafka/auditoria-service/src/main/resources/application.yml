@@ -1,0 +1,27 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: auditoria-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:29092,localhost:29093,localhost:29094}
+    consumer:
+      group-id: pedidos-auditoria
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.value.default.type: cl.duoc.pedidos360.common.PedidoKafkaEvent
+        spring.json.use.type.headers: false
+        spring.json.trusted.packages: "cl.duoc.pedidos360.common"
+    producer:   # usado para publicar en la DLT
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+    listener:
+      ack-mode: record
+      concurrency: 3      # 3 hilos = 1 por partición
+management.endpoints.web.exposure.include: health,info
