@@ -1,0 +1,8 @@
+{
+  "issuer": "https://dev-cdussc18rrg10nso.us.auth0.com/",
+  "clientId": "dVanIum8CmQVbTbnDauXQyoMxI5EcP6m",
+  "audience": "https://pedidos360-api",
+  "pedidosUrl": "http://localhost:8081",
+  "reporteriaUrl": "http://localhost:8082",
+  "auditoriaUrl": "http://localhost:8083"
+}

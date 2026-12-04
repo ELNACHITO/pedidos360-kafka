@@ -6,3 +6,8 @@ spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:29092,localhost:29093,localhost:29094}
 management.endpoints.web.exposure.include: health,info
+auth:
+  enabled: ${AUTH_ENABLED:true}
+  issuer: ${AUTH_ISSUER:}
+  audience: ${AUTH_AUDIENCE:}
+  allowed-origin: ${ALLOWED_ORIGIN:http://localhost:4200}

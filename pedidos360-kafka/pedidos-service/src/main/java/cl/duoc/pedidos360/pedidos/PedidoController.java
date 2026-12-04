@@ -16,9 +16,10 @@ public class PedidoController {
     private static final Set<String> ESTADOS = Set.of("CREADO", "PAGADO", "DESPACHADO", "ENTREGADO", "CANCELADO");
     private final PedidoRepository repo;
     private final KafkaEventPublisher publisher;
+    private final RabbitEventPublisher rabbit;
 
-    public PedidoController(PedidoRepository repo, KafkaEventPublisher publisher) {
-        this.repo = repo; this.publisher = publisher;
+    public PedidoController(PedidoRepository repo, KafkaEventPublisher publisher, RabbitEventPublisher rabbit) {
+        this.repo = repo; this.publisher = publisher; this.rabbit = rabbit;
     }
 
     @PostMapping
@@ -34,6 +35,7 @@ public class PedidoController {
         p.setCreadoEn(Instant.now());
         repo.save(p);
         var ev = publisher.publicar(p, "PEDIDO_CREADO");
+        rabbit.publicar(ev);
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("pedido", p, "eventId", ev.eventId()));
     }
 
@@ -45,10 +47,23 @@ public class PedidoController {
             p.setEstado(estado);
             repo.save(p);
             var ev = publisher.publicar(p, "PEDIDO_ESTADO_ACTUALIZADO");
+            rabbit.publicar(ev);
             return ResponseEntity.ok(Map.of("pedido", p, "eventId", ev.eventId()));
         }).orElse(ResponseEntity.notFound().build());
     }
 
     @GetMapping
     public List<Pedido> listar() { return repo.findAll(); }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Pedido> ver(@PathVariable Long id) {
+        return ResponseEntity.of(repo.findById(id));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+        if (!repo.existsById(id)) return ResponseEntity.notFound().build();
+        repo.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
 }

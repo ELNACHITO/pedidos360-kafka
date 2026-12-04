@@ -1,0 +1,16 @@
+server:
+  port: 8085
+spring:
+  application:
+    name: notificaciones-service
+  rabbitmq:
+    addresses: ${RABBIT_ADDRESSES:localhost:5672,localhost:5673}
+    username: ${RABBIT_USER:pedidos}
+    password: ${RABBIT_PASS:pedidos-dev}
+    listener:
+      simple:
+        default-requeue-rejected: false   # tras los reintentos va a la DLQ
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000

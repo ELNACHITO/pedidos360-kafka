@@ -3,6 +3,10 @@ server:
 spring:
   application:
     name: pedidos-service
+  rabbitmq:
+    addresses: ${RABBIT_ADDRESSES:localhost:5672,localhost:5673}
+    username: ${RABBIT_USER:pedidos}
+    password: ${RABBIT_PASS:pedidos-dev}
   datasource:
     url: ${DB_URL:jdbc:h2:mem:pedidos}
     username: ${DB_USER:sa}
@@ -23,3 +27,8 @@ spring:
         delivery.timeout.ms: 30000
         spring.json.add.type.headers: false
 management.endpoints.web.exposure.include: health,info
+auth:
+  enabled: ${AUTH_ENABLED:true}
+  issuer: ${AUTH_ISSUER:}
+  audience: ${AUTH_AUDIENCE:}
+  allowed-origin: ${ALLOWED_ORIGIN:http://localhost:4200}

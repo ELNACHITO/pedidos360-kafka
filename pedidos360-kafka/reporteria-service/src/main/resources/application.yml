@@ -25,3 +25,8 @@ spring:
       ack-mode: record
       concurrency: 3      # 3 hilos = 1 por partición
 management.endpoints.web.exposure.include: health,info
+auth:
+  enabled: ${AUTH_ENABLED:true}
+  issuer: ${AUTH_ISSUER:}
+  audience: ${AUTH_AUDIENCE:}
+  allowed-origin: ${ALLOWED_ORIGIN:http://localhost:4200}

@@ -1,0 +1,98 @@
+# Clúster RabbitMQ de 2 nodos + microservicios que lo usan
+# Solo RabbitMQ:  docker compose -f docker-compose.rabbitmq.yml up -d rabbitmq1 rabbitmq2
+name: pedidos360
+services:
+  rabbitmq1:
+    image: rabbitmq:3.13-management
+    container_name: rabbitmq1
+    hostname: rabbitmq1
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBIT_USER:-pedidos}
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASS:-pedidos-dev}
+      ERLANG_COOKIE: ${RABBIT_COOKIE:-pedidos360-cookie-dev}
+    entrypoint: ["bash", "-c"]
+    command:
+      - 'echo "$$ERLANG_COOKIE" > /var/lib/rabbitmq/.erlang.cookie && chmod 600 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq:rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server'
+    volumes:
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-cluster.conf:ro
+      - rabbitmq1-data:/var/lib/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 15s
+      timeout: 15s
+      retries: 20
+    restart: unless-stopped
+
+  rabbitmq2:
+    image: rabbitmq:3.13-management
+    container_name: rabbitmq2
+    hostname: rabbitmq2
+    depends_on:
+      rabbitmq1:
+        condition: service_healthy
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBIT_USER:-pedidos}
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASS:-pedidos-dev}
+      ERLANG_COOKIE: ${RABBIT_COOKIE:-pedidos360-cookie-dev}
+    entrypoint: ["bash", "-c"]
+    command:
+      - 'echo "$$ERLANG_COOKIE" > /var/lib/rabbitmq/.erlang.cookie && chmod 600 /var/lib/rabbitmq/.erlang.cookie && chown rabbitmq:rabbitmq /var/lib/rabbitmq/.erlang.cookie && exec docker-entrypoint.sh rabbitmq-server'
+    volumes:
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-cluster.conf:ro
+      - rabbitmq2-data:/var/lib/rabbitmq
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 15s
+      timeout: 15s
+      retries: 20
+    restart: unless-stopped
+
+  notificaciones-service:
+    build:
+      context: .
+      args:
+        SERVICE: notificaciones-service
+    image: pedidos360/notificaciones-service:1.0
+    container_name: notificaciones-service
+    depends_on:
+      rabbitmq2:
+        condition: service_healthy
+    environment:
+      RABBIT_ADDRESSES: rabbitmq1:5672,rabbitmq2:5672
+      RABBIT_USER: ${RABBIT_USER:-pedidos}
+      RABBIT_PASS: ${RABBIT_PASS:-pedidos-dev}
+    ports:
+      - "8085:8085"
+    restart: unless-stopped
+
+  rabbit-admin-service:
+    build:
+      context: .
+      args:
+        SERVICE: rabbit-admin-service
+    image: pedidos360/rabbit-admin-service:1.0
+    container_name: rabbit-admin-service
+    depends_on:
+      rabbitmq2:
+        condition: service_healthy
+    environment:
+      RABBIT_ADDRESSES: rabbitmq1:5672,rabbitmq2:5672
+      RABBIT_USER: ${RABBIT_USER:-pedidos}
+      RABBIT_PASS: ${RABBIT_PASS:-pedidos-dev}
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      AUTH_ISSUER: ${AUTH_ISSUER:-}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:-}
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:4200}
+    ports:
+      - "8086:8086"
+    restart: unless-stopped
+
+volumes:
+  rabbitmq1-data:
+  rabbitmq2-data:

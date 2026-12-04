@@ -1,0 +1,14 @@
+server:
+  port: 8086
+spring:
+  application:
+    name: rabbit-admin-service
+  rabbitmq:
+    addresses: ${RABBIT_ADDRESSES:localhost:5672,localhost:5673}
+    username: ${RABBIT_USER:pedidos}
+    password: ${RABBIT_PASS:pedidos-dev}
+auth:
+  enabled: ${AUTH_ENABLED:true}
+  issuer: ${AUTH_ISSUER:}
+  audience: ${AUTH_AUDIENCE:}
+  allowed-origin: ${ALLOWED_ORIGIN:http://localhost:4200}

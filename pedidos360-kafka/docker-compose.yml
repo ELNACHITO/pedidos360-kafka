@@ -1,6 +1,8 @@
 # Pedidos360 - Arquitectura Kafka: 3 Zookeeper + 3 brokers + Kafka-UI + microservicios
 # Levantar:  docker compose up -d --build
 name: pedidos360
+include:
+  - docker-compose.rabbitmq.yml
 services:
 
   zookeeper1:
@@ -185,8 +187,22 @@ services:
     depends_on:
       kafka-init:
         condition: service_completed_successfully
+      rabbitmq2:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
     environment:
       KAFKA_BOOTSTRAP: kafka1:9092,kafka2:9092,kafka3:9092
+      RABBIT_ADDRESSES: rabbitmq1:5672,rabbitmq2:5672
+      RABBIT_USER: ${RABBIT_USER:-pedidos}
+      RABBIT_PASS: ${RABBIT_PASS:-pedidos-dev}
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      AUTH_ISSUER: ${AUTH_ISSUER:-}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:-}
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:4200}
+      DB_URL: ${DB_URL:-jdbc:postgresql://postgres:5432/pedidos}
+      DB_USER: ${DB_USER:-pedidos}
+      DB_PASS: ${DB_PASS:-pedidos-dev}
     ports:
       - "8081:8081"
     restart: unless-stopped
@@ -203,6 +219,10 @@ services:
         condition: service_completed_successfully
     environment:
       KAFKA_BOOTSTRAP: kafka1:9092,kafka2:9092,kafka3:9092
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      AUTH_ISSUER: ${AUTH_ISSUER:-}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:-}
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:4200}
     ports:
       - "8082:8082"
     restart: unless-stopped
@@ -219,6 +239,10 @@ services:
         condition: service_completed_successfully
     environment:
       KAFKA_BOOTSTRAP: kafka1:9092,kafka2:9092,kafka3:9092
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      AUTH_ISSUER: ${AUTH_ISSUER:-}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:-}
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:4200}
     ports:
       - "8083:8083"
     restart: unless-stopped
@@ -235,11 +259,35 @@ services:
         condition: service_completed_successfully
     environment:
       KAFKA_BOOTSTRAP: kafka1:9092,kafka2:9092,kafka3:9092
+      AUTH_ENABLED: ${AUTH_ENABLED:-true}
+      AUTH_ISSUER: ${AUTH_ISSUER:-}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:-}
+      ALLOWED_ORIGIN: ${ALLOWED_ORIGIN:-http://localhost:4200}
     ports:
       - "8084:8084"
     restart: unless-stopped
 
+  # Base de datos local; en la nube se apunta DB_URL a RDS PostgreSQL
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pedidos
+      POSTGRES_USER: pedidos
+      POSTGRES_PASSWORD: pedidos-dev
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pedidos"]
+      interval: 10s
+      retries: 10
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "4200:80"
+
 volumes:
+  postgres-data:
   kafka1-data:
   kafka2-data:
   kafka3-data:

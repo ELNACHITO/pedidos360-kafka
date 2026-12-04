@@ -7,6 +7,8 @@ COPY pedidos-service/pom.xml pedidos-service/
 COPY reporteria-service/pom.xml reporteria-service/
 COPY auditoria-service/pom.xml auditoria-service/
 COPY kafka-admin-service/pom.xml kafka-admin-service/
+COPY notificaciones-service/pom.xml notificaciones-service/
+COPY rabbit-admin-service/pom.xml rabbit-admin-service/
 RUN mvn -q -B dependency:go-offline -DskipTests || true
 COPY . .
 RUN mvn -q -B -DskipTests package
